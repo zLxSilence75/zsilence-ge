@@ -536,4 +536,15 @@ public class CalcTest
 		assertEquals("0 %", es.percent(0));
 		assertEquals("12,35m", es.axis(12_345_678));
 	}
+
+	@Test
+	public void namesAreNeverShownAsHtml()
+	{
+		String name = "<html><b>x</b>";
+		for (javax.swing.JComponent c : new javax.swing.JComponent[]{
+			Ui.label(name, Ui.SMALL, Ui.SOFT), Ui.chip(name, Ui.SOFT), Ui.button(name, true, () -> {})})
+		{
+			assertNull(c.getClientProperty(javax.swing.plaf.basic.BasicHTML.propertyKey));
+		}
+	}
 }
