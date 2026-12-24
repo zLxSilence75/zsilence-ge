@@ -1527,8 +1527,8 @@ class ZSilenceGePanel extends PluginPanel
 			return c;
 		}
 		c.add(Ui.label(t("Your trades, everywhere", "Tus operaciones, en todas partes"), Ui.BOLD, Ui.INK));
-		c.add(Ui.paragraph(t("Connect to keep your full history on zsilence.com and get alerts on your phone. Your offers are sent there. Never your name, email or password.",
-			"Conecta para guardar todo tu historial en zsilence.com y recibir alertas en el móvil. Se envían tus ofertas. Nunca tu nombre, correo ni contraseña."), Ui.SOFT));
+		c.add(Ui.paragraph(t("Connect to keep your full history on zsilence.com and get alerts on your phone. Your offers are sent there, and like any website it sees your IP address. Never your name, email or password.",
+			"Conecta para guardar todo tu historial en zsilence.com y recibir alertas en el móvil. Se envían tus ofertas y, como cualquier web, ve tu dirección IP. Nunca tu nombre, correo ni contraseña."), Ui.SOFT));
 		if (view.problem != SiteLink.Problem.NONE)
 		{
 			c.add(Ui.paragraph(problemText(), Ui.LOSE));

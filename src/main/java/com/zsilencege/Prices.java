@@ -29,7 +29,6 @@ import okhttp3.Response;
 class Prices
 {
 	private static final String API = "https://prices.runescape.wiki/api/v2/osrs/";
-	private static final String USER_AGENT = "zSilence GE RuneLite plugin (+https://zsilence.com)";
 	private static final long MINUTE = 60_000L;
 	private static final int MAX_SERIES = 60;
 	private static final int MAX_POINTS = 60;
@@ -329,7 +328,7 @@ class Prices
 
 	private void get(String path, Consumer<JsonElement> reader)
 	{
-		Request request = new Request.Builder().url(API + path).header("User-Agent", USER_AGENT).build();
+		Request request = new Request.Builder().url(API + path).header("User-Agent", SiteApi.USER_AGENT).build();
 		http.newCall(request).enqueue(new Callback()
 		{
 			@Override

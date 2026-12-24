@@ -183,10 +183,17 @@ final class Ui
 
 	static JLabel label(String text, Font font, Color color)
 	{
-		JLabel l = new JLabel(text);
+		JLabel l = plain(new JLabel(text));
 		l.setFont(font);
 		l.setForeground(color);
 		return l;
+	}
+
+	/** Names come from outside: they are shown as they are, never as HTML. */
+	private static <T extends JComponent> T plain(T c)
+	{
+		c.putClientProperty("html.disable", Boolean.TRUE);
+		return c;
 	}
 
 	/** Text that may need several lines. */
@@ -266,7 +273,7 @@ final class Ui
 				s.dispose();
 			}
 		};
-		b.setFont(font);
+		plain(b).setFont(font);
 		b.setForeground(ink);
 		b.setBorder(BorderFactory.createEmptyBorder(padding, 2, padding, 2));
 		b.setMargin(new Insets(0, 0, 0, 0));
@@ -323,7 +330,7 @@ final class Ui
 				super.paintComponent(g);
 			}
 		};
-		l.setFont(BOLD.deriveFont(11f));
+		plain(l).setFont(BOLD.deriveFont(11f));
 		l.setForeground(color);
 		l.setBorder(BorderFactory.createEmptyBorder(3, 8, 1, 8));
 		return l;

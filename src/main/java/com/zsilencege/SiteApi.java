@@ -22,6 +22,8 @@ import okhttp3.Response;
 class SiteApi
 {
 	static final String SITE = "https://zsilence.com";
+	/** Sent with every request of the plugin. */
+	static final String USER_AGENT = "zSilence GE RuneLite plugin (+https://github.com/zLxSilence75/zsilence-ge)";
 	static final int NO_CONNECTION = 0;
 	private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
 
@@ -81,6 +83,7 @@ class SiteApi
 	{
 		Request request = new Request.Builder()
 			.url(base + path)
+			.header("User-Agent", USER_AGENT)
 			.header("Authorization", "Bearer " + key)
 			.method(method, body == null ? null : RequestBody.create(JSON, gson.toJson(body)))
 			.build();
