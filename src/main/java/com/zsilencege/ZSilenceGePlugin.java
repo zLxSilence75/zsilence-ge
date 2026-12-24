@@ -243,7 +243,7 @@ public class ZSilenceGePlugin extends Plugin
 		{
 			prices.refresh(now);
 		}
-		link.setWatching(playing && panel.isOpen());
+		link.setWatching(playing && panel.isOpen(), now);
 		link.tick(now);
 	}
 

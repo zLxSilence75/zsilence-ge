@@ -27,9 +27,14 @@ class SiteLink
 {
 	static final int BATCH = 200;
 	private static final long POLL_CODE = 5_000;
-	private static final long POLL_WEBSITE = 120_000;
-	/** While the player is looking at the panel. */
-	private static final long POLL_WATCHING = 20_000;
+	private static final long POLL_WEBSITE = 300_000;
+	/** While the panel is open. */
+	private static final long POLL_WATCHING = 60_000;
+	/** With the panel open, for a while after opening it or after something changes on the website: that is when more changes are likely. */
+	private static final long POLL_LIVELY = 20_000;
+	private static final long LIVELY = 180_000;
+	/** Between the steps of an offer that fills little by little. The first one and anything else are sent at once. */
+	private static final long POLL_FILLING = 20_000;
 	private static final long RETRY = 60_000;
 	/** While a switched alert travels, an answer that left the website earlier must not undo it. */
 	private static final long ALERT_GRACE = 10_000;
@@ -73,18 +78,29 @@ class SiteLink
 	@Setter
 	private OfferTracker tracker;
 	/** What changes on the website is wanted sooner. */
-	@Setter
 	private boolean watching;
+	private long livelyUntil;
 	private String code;
 	private long codeExpires;
 	private long nextPoll;
 	private long nextSync;
 	private long lastSync;
+	/** When offers were last sent, not just asked about. */
+	private long lastSent;
 	private boolean sending;
 	private boolean asking;
 	/** The last code was used by another device. */
 	private boolean added;
 	private Problem problem = Problem.NONE;
+
+	void setWatching(boolean on, long now)
+	{
+		if (on && !watching)
+		{
+			livelyUntil = now + LIVELY;
+		}
+		watching = on;
+	}
 
 	boolean isLinked()
 	{
@@ -225,11 +241,20 @@ class SiteLink
 		{
 			t.sentTo = link;
 			t.markAllDirty();
+			lastSent = 0;
 		}
 		List<Offer> batch = t.all().stream().filter(o -> o.dirty).limit(BATCH).collect(Collectors.toList());
-		if (batch.isEmpty() && now - lastSync < (watching ? POLL_WATCHING : POLL_WEBSITE))
+		long wait = batch.stream().anyMatch(SiteLink::isUrgent) ? 0
+			: !batch.isEmpty() ? POLL_FILLING
+			: !watching ? POLL_WEBSITE
+			: now < livelyUntil ? POLL_LIVELY : POLL_WATCHING;
+		if (now - (batch.isEmpty() ? lastSync : lastSent) < wait)
 		{
 			return;
+		}
+		if (!batch.isEmpty())
+		{
+			lastSent = now;
 		}
 		JsonArray offers = new JsonArray();
 		Map<Offer, Offer> sent = new HashMap<>();
@@ -271,6 +296,12 @@ class SiteLink
 		sending = true;
 		lastSync = now;
 		api.sendOffers(settings.key(), offers, t.seen, (status, json) -> thread.execute(() -> answered(t, link, sent, status, json)));
+	}
+
+	/** New or finished offers, and what the player chooses. The rest are only a few more units. */
+	private static boolean isUrgent(Offer o)
+	{
+		return !o.known || o.isFinished() || o.choiceDirty;
 	}
 
 	private void answered(OfferTracker t, String link, Map<Offer, Offer> sent, int status, JsonObject json)
@@ -317,6 +348,7 @@ class SiteLink
 		}
 		if (news)
 		{
+			livelyUntil = System.currentTimeMillis() + LIVELY;
 			changed.run();
 		}
 		setProblem(Problem.NONE);
