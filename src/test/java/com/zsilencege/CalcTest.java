@@ -359,6 +359,11 @@ public class CalcTest
 		assertFalse(new OfferHelp(o.id, "", false, false, o, nature, new Ledger(Collections.emptyList()), 1_000_000, 0, T, null, true).toAlch());
 		assertEquals("the most that can be paid", 9874, h.limit());
 		assertEquals("without the level it is for reselling", Offer.RESELL, new OfferHelp(o.id, "Adamant platebody", true, false, o, nature, new Ledger(Collections.emptyList()), 1_000_000, 0, T, null, false).purpose);
+		assertEquals("no coins known", 0, new OfferHelp(o.id, "Adamant platebody", true, false, o, nature, new Ledger(Collections.emptyList()), 0, 9400, T, null, true).quantity());
+		assertEquals("nothing written: what there is", 500, Calc.money(-1, 500, false));
+		assertEquals("the bank may have more", 1000, Calc.money(1000, 0, false));
+		assertEquals("no more than there is", 500, Calc.money(1000, 500, true));
+		assertEquals("no more than what was written", 1000, Calc.money(1000, 5000, true));
 		OfferHelp keep = new OfferHelp(o.id, "Adamant platebody", true, false, o, nature, new Ledger(Collections.emptyList()), 1_000_000, 9400, T, Offer.KEEP, true);
 		assertEquals("only the player knows how many", 0, keep.quantity());
 		assertEquals(0, keep.limit());

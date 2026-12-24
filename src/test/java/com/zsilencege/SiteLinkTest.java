@@ -233,6 +233,24 @@ public class SiteLinkTest
 	}
 
 	@Test
+	public void theWebsiteIsAskedMoreOftenWhileWatching()
+	{
+		connect();
+		int before = site.received.size();
+		now += 30_000;
+		link.tick(now);
+		assertEquals("nobody is looking", before, site.received.size());
+		link.setWatching(true);
+		tick();
+		assertEquals("asked as soon as the panel is opened", before + 1, site.received.size());
+		tick();
+		assertEquals(before + 1, site.received.size());
+		now += 20_000;
+		link.tick(now);
+		assertEquals(before + 2, site.received.size());
+	}
+
+	@Test
 	public void whatChangesWhileSendingIsSentLater()
 	{
 		connect();
