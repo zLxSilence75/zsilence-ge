@@ -173,6 +173,7 @@ public class SiteLinkTest
 		assertFalse("private fields stay here", o.toString().contains("local"));
 		tick();
 		assertEquals("nothing new, nothing sent", 1, site.received.size());
+		now += 20_000;
 		offer(0, 20, true);
 		tick();
 		assertEquals(2, site.received.size());
@@ -240,7 +241,7 @@ public class SiteLinkTest
 		now += 30_000;
 		link.tick(now);
 		assertEquals("nobody is looking", before, site.received.size());
-		link.setWatching(true);
+		link.setWatching(true, now);
 		tick();
 		assertEquals("asked as soon as the panel is opened", before + 1, site.received.size());
 		tick();
@@ -248,6 +249,46 @@ public class SiteLinkTest
 		now += 20_000;
 		link.tick(now);
 		assertEquals(before + 2, site.received.size());
+		now += 180_000;
+		link.setWatching(true, now);
+		link.tick(now);
+		assertEquals(before + 3, site.received.size());
+		now += 30_000;
+		link.tick(now);
+		assertEquals("nothing has changed for a while", before + 3, site.received.size());
+		now += 30_000;
+		link.tick(now);
+		assertEquals(before + 4, site.received.size());
+	}
+
+	@Test
+	public void anOfferFillingLittleByLittleIsNotSentAtEveryStep()
+	{
+		connect();
+		offer(0, 0, false);
+		tick();
+		now += 30_000;
+		int before = site.received.size();
+		offer(0, 5, false);
+		link.tick(now);
+		assertEquals("the first units go at once", before + 1, site.received.size());
+		before++;
+		now += 5_000;
+		offer(0, 10, false);
+		link.tick(now);
+		assertEquals("a few more units can wait", before, site.received.size());
+		now += 5_000;
+		offer(0, 20, false);
+		link.tick(now);
+		assertEquals(before, site.received.size());
+		now += 15_000;
+		link.tick(now);
+		assertEquals(before + 1, site.received.size());
+		assertEquals(20, site.received.get(before).get(0).getAsJsonObject().get("cant").getAsInt());
+		now += 5_000;
+		offer(0, 100, true);
+		link.tick(now);
+		assertEquals("a finished offer goes at once", before + 2, site.received.size());
 	}
 
 	@Test
@@ -263,6 +304,7 @@ public class SiteLinkTest
 		site.slow = false;
 		site.waiting.remove(0).run();
 		assertTrue(tracker.slot(0).dirty);
+		now += 20_000;
 		tick();
 		assertEquals(before + 1, site.received.size());
 		assertEquals(60, site.received.get(before).get(0).getAsJsonObject().get("cant").getAsInt());
@@ -280,12 +322,14 @@ public class SiteLinkTest
 		// An answer from before the switch does not undo it.
 		site.alerts.addProperty(uid, 0);
 		offer(0, 11, false);
+		now += 20_000;
 		tick();
 		assertEquals(1, tracker.slot(0).alert);
 
 		// Switched off on the website: it arrives with the next answer.
 		tracker.slot(0).alertChanged = 0;
 		offer(0, 12, false);
+		now += 20_000;
 		tick();
 		assertEquals(0, tracker.slot(0).alert);
 
@@ -295,12 +339,12 @@ public class SiteLinkTest
 	}
 
 	@Test
-	public void theAlertIsCheckedEveryTwoMinutes()
+	public void theAlertIsCheckedEveryFiveMinutes()
 	{
 		offer(0, 10, false);
 		connect();
 		int before = site.received.size();
-		now += 121_000;
+		now += 301_000;
 		link.tick(now);
 		assertEquals(before + 1, site.received.size());
 		assertEquals(0, site.received.get(before).size());
@@ -365,7 +409,7 @@ public class SiteLinkTest
 
 		// Changed on the website.
 		site.buys = "[{\"u\":\"" + uid + "\",\"para\":2,\"da\":null,\"ta\":null}]";
-		now += 121_000;
+		now += 301_000;
 		link.tick(now);
 		assertEquals(Offer.KEEP, tracker.slot(0).purpose);
 		assertNull(tracker.slot(0).alchedFor);
@@ -392,7 +436,7 @@ public class SiteLinkTest
 		// Changed on the website.
 		site.sales = "[{\"u\":\"" + uid + "\",\"coste\":850.5,\"fuera\":1},{\"u\":\"another\",\"coste\":null,\"fuera\":0}]";
 		site.version = 9;
-		now += 121_000;
+		now += 301_000;
 		link.tick(now);
 		assertEquals(850.5, tracker.slot(0).cost, 0);
 		assertEquals(1, tracker.slot(0).excluded);
@@ -400,7 +444,7 @@ public class SiteLinkTest
 
 		// Typed here while an older answer is on its way: what was typed wins and is sent afterwards.
 		site.slow = true;
-		now += 121_000;
+		now += 301_000;
 		link.tick(now);
 		link.setCost(uid, null);
 		link.setExcluded(uid, false);
