@@ -135,6 +135,18 @@ final class Calc
 		return ((o.hour == null ? 0 : o.hour.highVolume) + (o.day == null ? 0 : o.day.highVolume) / 24d) / 2;
 	}
 
+	/**
+	 * The coins to count on for an offer.
+	 *
+	 * @param capital  what the player wrote, 0 or less if nothing
+	 * @param coins    what is known to be there
+	 * @param bankSeen that is everything there is, bank included
+	 */
+	static long money(long capital, long coins, boolean bankSeen)
+	{
+		return capital <= 0 ? coins : bankSeen ? Math.min(capital, coins) : capital;
+	}
+
 	/** Buying and selling one item. */
 	static class Flip
 	{

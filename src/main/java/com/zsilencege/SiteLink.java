@@ -27,7 +27,9 @@ class SiteLink
 {
 	static final int BATCH = 200;
 	private static final long POLL_CODE = 5_000;
-	private static final long POLL_ALERTS = 120_000;
+	private static final long POLL_WEBSITE = 120_000;
+	/** While the player is looking at the panel. */
+	private static final long POLL_WATCHING = 20_000;
 	private static final long RETRY = 60_000;
 	/** While a switched alert travels, an answer that left the website earlier must not undo it. */
 	private static final long ALERT_GRACE = 10_000;
@@ -70,6 +72,9 @@ class SiteLink
 
 	@Setter
 	private OfferTracker tracker;
+	/** What changes on the website is wanted sooner. */
+	@Setter
+	private boolean watching;
 	private String code;
 	private long codeExpires;
 	private long nextPoll;
@@ -222,7 +227,7 @@ class SiteLink
 			t.markAllDirty();
 		}
 		List<Offer> batch = t.all().stream().filter(o -> o.dirty).limit(BATCH).collect(Collectors.toList());
-		if (batch.isEmpty() && now - lastSync < POLL_ALERTS)
+		if (batch.isEmpty() && now - lastSync < (watching ? POLL_WATCHING : POLL_WEBSITE))
 		{
 			return;
 		}

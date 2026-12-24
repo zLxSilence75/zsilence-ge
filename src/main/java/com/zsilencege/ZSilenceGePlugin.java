@@ -144,6 +144,8 @@ public class ZSilenceGePlugin extends Plugin
 	/** The slots have not been read since logging in: whatever changed, changed while we were away. */
 	private boolean firstLook;
 	private long coins;
+	/** Coins in the bank when it was last seen, -1 if it has not been opened since logging in. */
+	private long bank;
 	/** The offer being set up, or the last one that was. */
 	private boolean settingUp;
 	private int setupItem;
@@ -175,6 +177,7 @@ public class ZSilenceGePlugin extends Plugin
 		session = System.currentTimeMillis();
 		firstLook = true;
 		ticksLoggedIn = 0;
+		bank = -1;
 		settingUp = false;
 		setupItem = 0;
 		link = new SiteLink(api, gson, new SavedSettings(), clientThread::invokeLater, LinkBrowser::browse, this::offersChanged, this::save);
@@ -235,10 +238,12 @@ public class ZSilenceGePlugin extends Plugin
 	private void everyFewSeconds()
 	{
 		long now = System.currentTimeMillis();
-		if (client.getGameState() == GameState.LOGGED_IN || client.getGameState() == GameState.LOADING)
+		boolean playing = client.getGameState() == GameState.LOGGED_IN || client.getGameState() == GameState.LOADING;
+		if (playing)
 		{
 			prices.refresh(now);
 		}
+		link.setWatching(playing && panel.isOpen());
 		link.tick(now);
 	}
 
@@ -261,6 +266,7 @@ public class ZSilenceGePlugin extends Plugin
 		{
 			firstLook = true;
 			ticksLoggedIn = 0;
+			bank = -1;
 			if (settingUp)
 			{
 				settingUp = false;
@@ -418,8 +424,9 @@ public class ZSilenceGePlugin extends Plugin
 		boolean buying = client.getVarbitValue(VarbitID.GE_NEWOFFER_TYPE) == 0;
 		boolean open = item != 0;
 		long price = open ? Math.max(0, client.getVarpLongValue(VarPlayerID.GE_NEWOFFER_PRICE)) : 0;
+		boolean bankSeen = bank >= 0;
 		long money = countCoins();
-		if (open == settingUp && money == coins && (!open || (item == setupItem && buying == setupBuying && price == setupPrice)))
+		if (open == settingUp && money == coins && bankSeen == bank >= 0 && (!open || (item == setupItem && buying == setupBuying && price == setupPrice)))
 		{
 			return;
 		}
@@ -443,10 +450,20 @@ public class ZSilenceGePlugin extends Plugin
 		}
 	}
 
+	/** The Grand Exchange takes from the bank the coins that are not in the inventory. */
 	private long countCoins()
 	{
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-		return inventory == null ? 0 : inventory.count(ItemID.COINS) + (long) inventory.count(ItemID.PLATINUM) * PLATINUM_VALUE;
+		ItemContainer opened = client.getItemContainer(InventoryID.BANK);
+		if (opened != null)
+		{
+			bank = coinsIn(opened);
+		}
+		return coinsIn(client.getItemContainer(InventoryID.INV)) + Math.max(0, bank);
+	}
+
+	private static long coinsIn(ItemContainer c)
+	{
+		return c == null ? 0 : c.count(ItemID.COINS) + (long) c.count(ItemID.PLATINUM) * PLATINUM_VALUE;
 	}
 
 	private OfferHelp help()
@@ -455,7 +472,7 @@ public class ZSilenceGePlugin extends Plugin
 		{
 			return null;
 		}
-		long money = coins > 0 ? coins : Math.max(0, Texts.parseAmount(config.capital()));
+		long money = Calc.money(Texts.parseAmount(config.capital()), coins, bank >= 0);
 		OfferHelp h = new OfferHelp(setupItem, itemName(setupItem), setupBuying, setupAlert, prices.get(setupItem), prices.get(Calc.NATURE_RUNE), ledger, money, setupPrice, System.currentTimeMillis(),
 			setupPurpose, client.getRealSkillLevel(Skill.MAGIC) >= Calc.ALCH_LEVEL);
 		offerPurpose = h.purpose;
@@ -608,6 +625,7 @@ public class ZSilenceGePlugin extends Plugin
 		v.missing = missing;
 		v.session = session;
 		v.coins = coins;
+		v.bankSeen = bank >= 0;
 		v.help = help();
 		v.linked = link.isLinked();
 		v.code = link.code();

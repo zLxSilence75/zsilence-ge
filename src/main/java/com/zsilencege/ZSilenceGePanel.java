@@ -48,6 +48,8 @@ class ZSilenceGePanel extends PluginPanel
 	private static final int MAX_SALES = 10;
 	private static final int MAX_ASKED = 10;
 	private static final int MAX_HELD = 4;
+	/** The player is looking at this panel. Read from the client thread. */
+	private volatile boolean open;
 	private static final int F2P_SLOTS = 3;
 	/** An hourly figure means nothing until some time has passed. */
 	private static final long MIN_SESSION = 300_000L;
@@ -243,6 +245,23 @@ class ZSilenceGePanel extends PluginPanel
 	{
 		this.texts = texts;
 		rebuild();
+	}
+
+	@Override
+	public void onActivate()
+	{
+		open = true;
+	}
+
+	@Override
+	public void onDeactivate()
+	{
+		open = false;
+	}
+
+	boolean isOpen()
+	{
+		return open;
 	}
 
 	void show(View v)
@@ -634,6 +653,10 @@ class ZSilenceGePanel extends PluginPanel
 			{
 				c.add(Ui.row(t("Quantity", "Cantidad"), texts.n(h.quantity()), Ui.GOLD));
 			}
+			else if (h.purpose != Offer.KEEP && !h.flip.limitReached && !view.bankSeen && Texts.parseAmount(capital.getText()) <= 0)
+			{
+				c.add(Ui.paragraph(t("To know how many to buy, open your bank once or write your capital in Flips.", "Para saber cuántos comprar, abre el banco una vez o escribe tu capital en Flips."), Ui.GOLD));
+			}
 			if (h.purpose == Offer.KEEP)
 			{
 				c.add(keepNote());
@@ -924,8 +947,10 @@ class ZSilenceGePanel extends PluginPanel
 			: typed > 0
 				? texts.gp(typed)
 				: view.coins > 0
-					? t("Using what you carry: ", "Se usa lo que llevas encima: ") + texts.gp(view.coins)
-					: t("Write it, like 500k or 2m, or carry your coins.", "Escríbelo, como 500k o 2m, o lleva las coins encima."), wrong ? Ui.LOSE : Ui.SOFT));
+					? view.bankSeen
+						? t("Using your coins, with the bank: ", "Se usan tus coins, con las del banco: ") + texts.gp(view.coins)
+						: t("Using what you carry: ", "Se usa lo que llevas encima: ") + texts.gp(view.coins) + t(". Open your bank to count it too.", ". Abre el banco para contarlo también.")
+					: t("Write it, like 500k or 2m, or open your bank.", "Escríbelo, como 500k o 2m, o abre el banco."), wrong ? Ui.LOSE : Ui.SOFT));
 		content.add(c);
 
 		content.add(Ui.choices(

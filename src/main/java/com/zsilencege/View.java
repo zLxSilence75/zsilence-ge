@@ -18,8 +18,10 @@ class View
 	List<Missing> missing = Collections.emptyList();
 	/** When RuneLite was opened. */
 	long session;
-	/** Coins and platinum tokens in the inventory. */
+	/** Coins and platinum tokens in the inventory, and in the bank once it has been opened. */
 	long coins;
+	/** What is in the bank is known. */
+	boolean bankSeen;
 	/** Null when no offer is being set up. */
 	OfferHelp help;
 
