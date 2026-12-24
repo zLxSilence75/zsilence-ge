@@ -28,7 +28,3 @@ Prices come from the [OSRS Wiki real-time prices](https://oldschool.runescape.wi
 ## Limits
 
 Offers placed and collected while RuneLite is closed cannot be seen by the plugin until you open the history of the Grand Exchange, which only keeps the latest ones and does not say when they were.
-
-## Development
-
-`gradlew test` runs the tests and `gradlew run` opens RuneLite with the plugin (Java 11).
